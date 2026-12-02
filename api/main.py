@@ -20,7 +20,7 @@ class SolicitacaoAgente(BaseModel):
     nome_empresa: str | None = None
     quantidade_creditos: int | None = Field(default=None, gt=0)
     motivo: str | None = None
-
+    confirmar_adicao_creditos: bool = False
 
 @app.get("/health")
 def health_check():
@@ -34,6 +34,32 @@ def health_check():
 def executar_agente(solicitacao: SolicitacaoAgente):
 
     if solicitacao.nome_empresa:
+        if (
+            solicitacao.quantidade_creditos is not None
+            or solicitacao.motivo
+            or solicitacao.confirmar_adicao_creditos
+        ):
+            if (
+                solicitacao.quantidade_creditos is None
+                or not solicitacao.motivo
+            ):
+                return {
+                    "tipo": "operacional",
+                    "status": "esclarecimento_necessario",
+                    "resultado": (
+                        "Informe a quantidade de créditos e o motivo da solicitação."
+                    )
+                }
+
+            if not solicitacao.confirmar_adicao_creditos:
+                return {
+                    "tipo": "operacional",
+                    "status": "autorizacao_necessaria",
+                    "resultado": (
+                        "Confirme explicitamente se deseja adicionar os créditos."
+                    )
+                }
+
         estado_inicial = {
             "nome_empresa": solicitacao.nome_empresa,
             "quantidade_creditos": solicitacao.quantidade_creditos,
